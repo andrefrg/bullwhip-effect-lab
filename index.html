@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The 4-Box Bullwhip Simulator · Orbital Logic Labs</title>
+  <meta name="description" content="Interactive 4-tier MIT Beer Distribution Game & Bullwhip Effect Simulator by Orbital Logic Labs. Can you beat the MIT average of $2,028?" />
+  <style>
+    :root {
+      --bg-0: #0b0520;
+      --bg-1: #140b36;
+      --bg-2: #1d1149;
+      --card: rgba(24, 14, 62, 0.86);
+      --border: rgba(206, 255, 249, 0.16);
+      --text: #fff4d4;
+      --muted: #b8b0d9;
+      --cyan: #4be8ff;
+      --gold: #ffdc57;
+      --orange: #ff9447;
+      --coral: #ff4f73;
+      --mint: #4df2b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #2a156e 0%, var(--bg-1) 45%, var(--bg-0) 100%);
+      color: var(--text);
+      min-height: 100%;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .orb {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff859d 0%, #9b3bff 58%, #221056 100%);
+      box-shadow: 0 0 22px rgba(255, 110, 150, 0.45), inset 0 0 0 2px rgba(255, 220, 87, 0.65);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #cefff9;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(11, 5, 32, 0.6);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #4be8ff, #7c68ff);
+      color: #0b0520;
+      box-shadow: 0 4px 16px rgba(75, 232, 255, 0.25);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 680px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi {
+      background: rgba(11, 5, 32, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi .val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+    .kpi .sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .chain-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+    @media (max-width: 720px) {
+      .chain-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .tier-card {
+      background: rgba(12, 6, 36, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .tier-card.you {
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(75, 232, 255, 0.15);
+    }
+    .tier-card.alert {
+      border-color: var(--coral);
+      box-shadow: 0 0 22px rgba(255, 79, 115, 0.2);
+    }
+    .tier-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .tier-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin: 4px 0;
+      color: var(--muted);
+    }
+    .tier-stat strong { color: var(--text); }
+    .fog {
+      font-size: 0.78rem;
+      color: #8f84b8;
+      font-style: italic;
+      padding: 14px 0;
+      text-align: center;
+    }
+    .order-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: rgba(75, 232, 255, 0.08);
+      border: 1px solid rgba(75, 232, 255, 0.35);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .order-box label {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    input[type="number"] {
+      width: 92px;
+      background: #0d0626;
+      color: var(--gold);
+      border: 2px solid var(--cyan);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), #ffb347);
+      color: #140b36;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .btn-mint {
+      background: linear-gradient(135deg, var(--mint), var(--cyan));
+      color: #0b0520;
+    }
+    .quick-picks {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--gold); }
+    canvas.chart {
+      width: 100%;
+      height: 300px;
+      display: block;
+      background: rgba(9, 4, 28, 0.72);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 700px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+    .slider-card {
+      background: rgba(11, 5, 32, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .slider-card .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .verdict {
+      background: linear-gradient(135deg, rgba(255, 220, 87, 0.14), rgba(255, 79, 115, 0.14));
+      border: 1px solid rgba(255, 220, 87, 0.45);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .verdict h3 { margin: 0 0 6px; color: var(--gold); }
+    .hidden { display: none !important; }
+    footer {
+      margin-top: 26px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .toggle-row label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="orb">OL</div>
+        <div>
+          <h1>The 4-Box Bullwhip Simulator</h1>
+          <p>Orbital Logic Labs · LOOK CLOSER — Small questions. Big systems.</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tabPlay" onclick="switchMode('play')">1. Play the MIT Game</button>
+        <button class="tab" id="tabLab" onclick="switchMode('lab')">2. Full Sandbox Lab</button>
+      </div>
+    </header>
+
+    <!-- MODE 1: PLAYABLE 36-WEEK GAME -->
+    <section id="viewPlay">
+      <div class="panel">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Week</div>
+            <div class="val" id="kpiWeek">1 / 36</div>
+            <div class="sub" id="kpiPhase">Calm baseline</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Customer Demand</div>
+            <div class="val" style="color:var(--cyan)" id="kpiDemand">4 cases</div>
+            <div class="sub">What shoppers bought</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Your Inventory / Backlog</div>
+            <div class="val" id="kpiInv">12 inv</div>
+            <div class="sub">$0.50 inv · $1.00 backlog</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Total Chain Cost</div>
+            <div class="val" style="color:var(--gold)" id="kpiCost">$0</div>
+            <div class="sub">MIT avg: $2,028 · Opt: ~$204</div>
+          </div>
+        </div>
+
+        <div class="order-box" id="orderControls">
+          <label for="orderInput">Your Retailer Order for Week <span id="weekLabel">1</span>:</label>
+          <input id="orderInput" type="number" min="0" max="200" step="1" value="4" />
+          <button class="btn btn-primary" onclick="submitPlayerOrder()">Place Order →</button>
+          <div class="quick-picks">
+            <button class="chip" onclick="setOrder(4)">4</button>
+            <button class="chip" onclick="setOrder(8)">8</button>
+            <button class="chip" onclick="setOrder(12)">12</button>
+            <button class="chip" onclick="setOrder(16)">16</button>
+            <button class="chip" onclick="setOrder(0)">0</button>
+          </div>
+          <button class="btn btn-secondary" onclick="autoFinishGame()" title="Let Sterman's human rule finish the rest">Auto-finish</button>
+          <button class="btn btn-secondary" onclick="resetGame()">Reset</button>
+        </div>
+
+        <div class="toggle-row">
+          <label><input type="checkbox" id="chkFog" checked onchange="renderGameUI()" /> Realistic Fog of War (hide upstream tiers until Week 36)</label>
+          <label><input type="checkbox" id="chkGaming" /> Enable Upstream Shortage Gaming</label>
+          <label><input type="checkbox" id="chkVMI" /> Enable Walmart/P&amp;G Live POS Sharing (VMI)</label>
+        </div>
+
+        <div id="verdictBox" class="verdict hidden">
+          <h3 id="verdictTitle">Week 36 Complete!</h3>
+          <p id="verdictText" style="margin:0 0 12px;"></p>
+          <button class="btn btn-mint" onclick="copyScore()">Copy Score for YouTube Comments</button>
+          <button class="btn btn-secondary" onclick="resetGame()" style="margin-left:8px;">Play Again</button>
+          <span id="copyMsg" style="margin-left:10px;color:var(--mint);font-weight:700;font-size:0.86rem;"></span>
+        </div>
+
+        <div class="chain-row" id="chainCards"></div>
+
+        <canvas class="chart" id="playChart" width="1060" height="300"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#cefff9"></i> Customer Demand</span>
+          <span><i class="dot" style="background:var(--cyan)"></i> Retailer (You)</span>
+          <span><i class="dot" style="background:var(--gold)"></i> Wholesaler</span>
+          <span><i class="dot" style="background:var(--orange)"></i> Distributor</span>
+          <span><i class="dot" style="background:var(--coral)"></i> Factory Orders</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: SANDBOX LAB (EXACT EP001 EQUATIONS) -->
+    <section id="viewLab" class="hidden">
+      <div class="panel">
+        <div class="preset-row">
+          <button class="btn btn-secondary" onclick="applyPreset('optimal')">Optimal 1-to-1 ($1,112)</button>
+          <button class="btn btn-primary" onclick="applyPreset('sterman')">Sterman Human Heuristic ($3,648 · 6.1×)</button>
+          <button class="btn btn-secondary" style="border-color:var(--coral);color:#ffb3c2;" onclick="applyPreset('gaming')">Shortage Gaming Shock ($7,547 · 15.8×)</button>
+          <button class="btn btn-mint" onclick="applyPreset('vmi')">Walmart/P&amp;G Live POS + VMI ($662 · −82%)</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="slider-card">
+            <div class="top"><span>Supply-Line Weight (β) — "Noticing water in the pipe"</span><span id="lblBeta" style="color:var(--cyan)">0.33</span></div>
+            <input type="range" id="slBeta" min="0" max="1" step="0.01" value="0.33" oninput="runLab()" />
+          </div>
+          <div class="slider-card">
+            <div class="top"><span>Shortage Gaming Padding (panic multiplier)</span><span id="lblGaming" style="color:var(--coral)">0.00</span></div>
+            <input type="range" id="slGaming" min="0" max="0.60" step="0.05" value="0" oninput="runLab()" />
+          </div>
+          <div class="slider-card">
+            <div class="top"><span>Order + Shipping Round-Trip Delay</span><span id="lblDelay" style="color:var(--gold)">4 weeks</span></div>
+            <input type="range" id="slDelay" min="2" max="6" step="1" value="4" oninput="runLab()" />
+          </div>
+          <div class="slider-card">
+            <div class="top"><span>Live Checkout POS Sharing (Walmart/P&amp;G VMI)</span><span id="lblVmi" style="color:var(--mint)">OFF</span></div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:0.86rem;cursor:pointer;">
+              <input type="checkbox" id="slPos" onchange="runLab()" /> Share real-time customer demand with all 4 tiers
+            </label>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="label">Retailer Peak</div><div class="val" style="color:var(--cyan)" id="labRet">-</div><div class="sub">vs. 8 customer cases</div></div>
+          <div class="kpi"><div class="label">Factory Peak</div><div class="val" style="color:var(--coral)" id="labFac">-</div><div class="sub" id="labRatio">-</div></div>
+          <div class="kpi"><div class="label">Total 36-Week Cost</div><div class="val" style="color:var(--gold)" id="labCost">-</div><div class="sub">Across all 4 tiers</div></div>
+          <div class="kpi"><div class="label">Peak Factory Backlog</div><div class="val" style="color:var(--orange)" id="labBack">-</div><div class="sub">Unfilled orders</div></div>
+        </div>
+
+        <canvas class="chart" id="labChart" width="1060" height="320"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#cefff9"></i> Customer Demand (4 → 8 at Week 5)</span>
+          <span><i class="dot" style="background:var(--cyan)"></i> Retailer</span>
+          <span><i class="dot" style="background:var(--gold)"></i> Wholesaler</span>
+          <span><i class="dot" style="background:var(--orange)"></i> Distributor</span>
+          <span><i class="dot" style="background:var(--coral)"></i> Factory</span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Based on <strong>Sterman (1989)</strong> &amp; <strong>Lee, Padmanabhan &amp; Whang (1997)</strong>, <em>Management Science</em>. 100% deterministic client-side simulation.</div>
+      <div>Built for <a href="https://www.youtube.com/@OrbitaLogic" target="_blank" rel="noopener">Orbital Logic Labs (@OrbitaLogic)</a></div>
+    </footer>
+  </div>
+
+  <script>
+    const TIER_NAMES = ["Retailer (You)", "Wholesaler", "Distributor", "Factory"];
+    const TIER_COLORS = ["#4be8ff", "#ffdc57", "#ff9447", "#ff4f73"];
+    const HOLDING_COST = 0.50;
+    const BACKLOG_COST = 1.00;
+
+    // --- PLAYABLE GAME STATE ---
+    let game = null;
+
+    function createFreshGame() {
+      return {
+        week: 1,
+        maxWeeks: 36,
+        finished: false,
+        inventory: [12, 12, 12, 12],
+        backlog: [0, 0, 0, 0],
+        expDemand: [4, 4, 4, 4],
+        cumCost: [0, 0, 0, 0],
+        mailOrders: [[4, 4], [4, 4], [4, 4], [4, 4]],
+        shipPipe: [[4, 4], [4, 4], [4, 4], [4, 4]],
+        history: [],
+        lastDemand: 4,
+      };
+    }
+
+    function stepGameWeek(playerOrder) {
+      if (game.finished) return;
+      const w = game.week;
+      const customerDemand = w < 5 ? 4 : 8;
+      game.lastDemand = customerDemand;
+
+      const gamingOn = document.getElementById("chkGaming").checked;
+      const vmiOn = document.getElementById("chkVMI").checked;
+      const alpha = 0.26, beta = vmiOn ? 0.90 : 0.33, theta = vmiOn ? 0.90 : 0.35;
+      const targetInv = vmiOn ? 4 : 12;
+      const leadTime = 4;
+
+      // 1. Incoming shipments
+      for (let i = 0; i < 4; i++) {
+        game.inventory[i] += game.shipPipe[i].shift();
+      }
+      // 2. Incoming orders
+      const incoming = [customerDemand, 0, 0, 0];
+      for (let i = 1; i < 4; i++) {
+        incoming[i] = game.mailOrders[i - 1].shift();
+      }
+      // 3. Fulfill + ship
+      const shipped = [0, 0, 0, 0];
+      for (let i = 0; i < 4; i++) {
+        const needed = incoming[i] + game.backlog[i];
+        const canShip = Math.min(game.inventory[i], needed);
+        game.inventory[i] -= canShip;
+        game.backlog[i] = needed - canShip;
+        shipped[i] = canShip;
+      }
+      for (let i = 0; i < 3; i++) game.shipPipe[i].push(shipped[i + 1]);
+      game.shipPipe[3].push(game.mailOrders[3].shift());
+
+      // 4. Weekly costs
+      let weekCost = 0;
+      for (let i = 0; i < 4; i++) {
+        const c = game.inventory[i] * HOLDING_COST + game.backlog[i] * BACKLOG_COST;
+        game.cumCost[i] += c;
+        weekCost += c;
+      }
+
+      // 5. Place orders (tier 0 = player, tiers 1..3 = Sterman heuristic agents)
+      const placed = [Math.max(0, Number(playerOrder) || 0), 0, 0, 0];
+      game.mailOrders[0].push(placed[0]);
+
+      for (let i = 1; i < 4; i++) {
+        const obs = vmiOn ? customerDemand : incoming[i];
+        game.expDemand[i] = theta * obs + (1 - theta) * game.expDemand[i];
+        const netInv = game.inventory[i] - game.backlog[i];
+        const upBack = i < 3 ? game.backlog[i + 1] : 0;
+        const sl = game.mailOrders[i].reduce((a, b) => a + b, 0)
+                 + game.shipPipe[i].reduce((a, b) => a + b, 0) + upBack;
+        const targetSl = game.expDemand[i] * leadTime;
+        let raw = game.expDemand[i] + alpha * ((targetInv - netInv) + beta * (targetSl - sl));
+        if (gamingOn && game.backlog[i] > 0) {
+          raw *= (1 + 0.45 * Math.min(1, game.backlog[i] / 12));
+        }
+        placed[i] = Math.round(Math.max(0, raw) * 10) / 10;
+        game.mailOrders[i].push(placed[i]);
+      }
+
+      game.history.push({
+        week: w,
+        demand: customerDemand,
+        orders: [...placed],
+        totalCost: game.cumCost.reduce((a, b) => a + b, 0),
+      });
+
+      if (game.week >= game.maxWeeks) {
+        game.finished = true;
+      } else {
+        game.week += 1;
+      }
+    }
+
+    function setOrder(v) {
+      document.getElementById("orderInput").value = v;
+    }
+
+    function submitPlayerOrder() {
+      const val = Math.max(0, Math.min(200, Number(document.getElementById("orderInput").value) || 0));
+      stepGameWeek(val);
+      renderGameUI();
+    }
+
+    function autoFinishGame() {
+      while (!game.finished) {
+        // Sterman heuristic for remaining player weeks
+        const nextDemand = game.week < 5 ? 4 : 8;
+        game.expDemand[0] = 0.35 * nextDemand + 0.65 * game.expDemand[0];
+        const netInv = game.inventory[0] - game.backlog[0];
+        const sl = game.mailOrders[0].reduce((a, b) => a + b, 0)
+                 + game.shipPipe[0].reduce((a, b) => a + b, 0) + game.backlog[1];
+        const raw = game.expDemand[0] + 0.26 * ((12 - netInv) + 0.33 * (game.expDemand[0] * 4 - sl));
+        stepGameWeek(Math.round(Math.max(0, raw)));
+      }
+      renderGameUI();
+    }
+
+    function resetGame() {
+      game = createFreshGame();
+      document.getElementById("orderInput").value = 4;
+      document.getElementById("copyMsg").textContent = "";
+      renderGameUI();
+    }
+
+    function renderGameUI() {
+      const totalCost = Math.round(game.cumCost.reduce((a, b) => a + b, 0));
+      const nextDem = game.week < 5 ? 4 : 8;
+      document.getElementById("kpiWeek").textContent = `${game.finished ? 36 : game.week} / 36`;
+      document.getElementById("kpiPhase").textContent = game.finished
+        ? "Simulation complete"
+        : (game.week < 5 ? "Steady baseline" : "Demand stepped up to 8!");
+      document.getElementById("kpiDemand").textContent = `${nextDem} cases`;
+      const invEl = document.getElementById("kpiInv");
+      if (game.backlog[0] > 0) {
+        invEl.textContent = `−${game.backlog[0].toFixed(0)} backlog`;
+        invEl.style.color = "var(--coral)";
+      } else {
+        invEl.textContent = `${game.inventory[0].toFixed(0)} in stock`;
+        invEl.style.color = "var(--mint)";
+      }
+      document.getElementById("kpiCost").textContent = `$${totalCost.toLocaleString()}`;
+      document.getElementById("weekLabel").textContent = game.week;
+
+      const fog = document.getElementById("chkFog").checked && !game.finished;
+      const cardsEl = document.getElementById("chainCards");
+      cardsEl.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const div = document.createElement("div");
+        const isAlert = game.backlog[i] > 0 && (!fog || i === 0);
+        div.className = "tier-card" + (i === 0 ? " you" : "") + (isAlert ? " alert" : "");
+        const lastOrd = game.history.length ? game.history[game.history.length - 1].orders[i] : 4;
+        const inTransit = game.shipPipe[i].reduce((a, b) => a + b, 0);
+        const hidden = fog && i > 0;
+        div.innerHTML = `
+          <div class="tier-head">
+            <span style="color:${TIER_COLORS[i]}">${TIER_NAMES[i]}</span>
+            <span class="badge" style="background:${TIER_COLORS[i]}22;color:${TIER_COLORS[i]}">TIER ${i + 1}</span>
+          </div>
+          ${hidden
+            ? `<div class="fog">Hidden by Fog of War<br/>(revealed at Week 36)</div>`
+            : `
+              <div class="tier-stat"><span>On-hand Stock</span><strong>${game.inventory[i].toFixed(1)}</strong></div>
+              <div class="tier-stat"><span>Backlog Owed</span><strong style="color:${game.backlog[i] > 0 ? 'var(--coral)' : 'var(--mint)'}">${game.backlog[i].toFixed(1)}</strong></div>
+              <div class="tier-stat"><span>Trucks En Route</span><strong>${inTransit.toFixed(1)}</strong></div>
+              <div class="tier-stat"><span>Last Order</span><strong style="color:${TIER_COLORS[i]}">${lastOrd}</strong></div>
+              <div class="tier-stat"><span>Tier Cost</span><strong>$${Math.round(game.cumCost[i]).toLocaleString()}</strong></div>
+            `
+          }
+        `;
+        cardsEl.appendChild(div);
+      }
+
+      const verdictBox = document.getElementById("verdictBox");
+      if (game.finished) {
+        verdictBox.classList.remove("hidden");
+        const facPeak = Math.max(...game.history.map(h => h.orders[3]));
+        const beatMit = totalCost < 2028;
+        document.getElementById("verdictTitle").textContent = beatMit
+          ? `You beat the MIT average! Total Cost: $${totalCost.toLocaleString()}`
+          : `The Bullwhip got you! Total Cost: $${totalCost.toLocaleString()}`;
+        document.getElementById("verdictText").textContent =
+          `Your 4-tier supply chain hit a peak factory order of ${facPeak.toFixed(1)} cases/week (${(facPeak / 8).toFixed(1)}× real customer demand). ` +
+          `MIT average in Sterman (1989): $2,028 · Theoretical optimum: ~$204.`;
+      } else {
+        verdictBox.classList.add("hidden");
+      }
+
+      drawWaveChart(document.getElementById("playChart"), game.history, fog);
+    }
+
+    function copyScore() {
+      const totalCost = Math.round(game.cumCost.reduce((a, b) => a + b, 0));
+      const facPeak = Math.max(...game.history.map(h => h.orders[3]));
+      const text = `I scored $${totalCost.toLocaleString()} (Factory peak: ${facPeak.toFixed(1)} cases) on the Orbital Logic Labs 4-Box Bullwhip Simulator! (MIT avg: $2,028)`;
+      navigator.clipboard.writeText(text).then(() => {
+        document.getElementById("copyMsg").textContent = "Copied! Paste it in the YouTube comments.";
+      });
+    }
+
+    // --- SANDBOX LAB (EXACT EP001 DETERMINISTIC EQUATIONS) ---
+    function simulateScenario(cfg) {
+      const inv = [12, 12, 12, 12], back = [0, 0, 0, 0], exp = [4, 4, 4, 4], cost = [0, 0, 0, 0];
+      const mail = Array.from({ length: 4 }, () => Array(cfg.orderDelay).fill(4));
+      const ship = Array.from({ length: 4 }, () => Array(cfg.shipDelay).fill(4));
+      const targetInv = cfg.optimal ? 0 : (cfg.posShared ? 4 : 12);
+      const lead = cfg.orderDelay + cfg.shipDelay;
+      const history = [];
+      let peakOrd = [0, 0, 0, 0], peakBack = [0, 0, 0, 0];
+
+      for (let w = 1; w <= 36; w++) {
+        const dem = w < 5 ? 4 : 8;
+        for (let i = 0; i < 4; i++) inv[i] += ship[i].shift();
+        const inc = [dem, 0, 0, 0];
+        for (let i = 1; i < 4; i++) inc[i] = mail[i - 1].shift();
+        const shipped = [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          const need = inc[i] + back[i];
+          const s = Math.min(inv[i], need);
+          inv[i] -= s;
+          back[i] = need - s;
+          shipped[i] = s;
+        }
+        for (let i = 0; i < 3; i++) ship[i].push(shipped[i + 1]);
+        ship[3].push(mail[3].shift());
+        for (let i = 0; i < 4; i++) cost[i] += inv[i] * HOLDING_COST + back[i] * BACKLOG_COST;
+
+        const placed = [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          const obs = cfg.posShared ? dem : inc[i];
+          exp[i] = cfg.theta * obs + (1 - cfg.theta) * exp[i];
+          const net = inv[i] - back[i];
+          const upB = i < 3 ? back[i + 1] : 0;
+          const sl = mail[i].reduce((a, b) => a + b, 0) + ship[i].reduce((a, b) => a + b, 0) + upB;
+          let ord;
+          if (cfg.optimal) {
+            ord = inc[i];
+          } else {
+            let raw = exp[i] + cfg.alpha * ((targetInv - net) + cfg.beta * (exp[i] * lead - sl));
+            if (!cfg.posShared && cfg.gaming > 0 && back[i] > 0) {
+              raw *= (1 + cfg.gaming * Math.min(1, back[i] / 12));
+            }
+            ord = Math.max(0, raw);
+          }
+          placed[i] = Math.round(ord * 100) / 100;
+          mail[i].push(placed[i]);
+          peakOrd[i] = Math.max(peakOrd[i], placed[i]);
+          peakBack[i] = Math.max(peakBack[i], back[i]);
+        }
+        history.push({ week: w, demand: dem, orders: placed });
+      }
+      return { history, peakOrd, peakBack, totalCost: Math.round(cost.reduce((a, b) => a + b, 0)) };
+    }
+
+    let labOptimalMode = false;
+
+    function applyPreset(kind) {
+      labOptimalMode = (kind === "optimal");
+      if (kind === "optimal") {
+        document.getElementById("slBeta").value = 1.0;
+        document.getElementById("slGaming").value = 0;
+        document.getElementById("slDelay").value = 4;
+        document.getElementById("slPos").checked = false;
+      } else if (kind === "sterman") {
+        document.getElementById("slBeta").value = 0.33;
+        document.getElementById("slGaming").value = 0;
+        document.getElementById("slDelay").value = 4;
+        document.getElementById("slPos").checked = false;
+      } else if (kind === "gaming") {
+        document.getElementById("slBeta").value = 0.33;
+        document.getElementById("slGaming").value = 0.45;
+        document.getElementById("slDelay").value = 4;
+        document.getElementById("slPos").checked = false;
+      } else if (kind === "vmi") {
+        document.getElementById("slBeta").value = 0.90;
+        document.getElementById("slGaming").value = 0;
+        document.getElementById("slDelay").value = 3;
+        document.getElementById("slPos").checked = true;
+      }
+      runLab(true);
+    }
+
+    function runLab(fromPreset) {
+      if (!fromPreset) labOptimalMode = false;
+      const beta = Number(document.getElementById("slBeta").value);
+      const gaming = Number(document.getElementById("slGaming").value);
+      const totalDelay = Number(document.getElementById("slDelay").value);
+      const posShared = document.getElementById("slPos").checked;
+      const orderDelay = Math.floor(totalDelay / 2);
+      const shipDelay = totalDelay - orderDelay;
+
+      document.getElementById("lblBeta").textContent = beta.toFixed(2);
+      document.getElementById("lblGaming").textContent = gaming.toFixed(2);
+      document.getElementById("lblDelay").textContent = `${totalDelay} weeks (${orderDelay}w mail + ${shipDelay}w ship)`;
+      document.getElementById("lblVmi").textContent = posShared ? "ON (Live POS)" : "OFF";
+
+      const res = simulateScenario({
+        optimal: labOptimalMode,
+        alpha: posShared ? 0.30 : 0.26,
+        beta,
+        theta: posShared ? 0.90 : 0.35,
+        gaming,
+        posShared,
+        orderDelay,
+        shipDelay,
+      });
+
+      document.getElementById("labRet").textContent = res.peakOrd[0].toFixed(1);
+      document.getElementById("labFac").textContent = res.peakOrd[3].toFixed(1);
+      document.getElementById("labRatio").textContent = `${(res.peakOrd[3] / 8).toFixed(1)}× real demand`;
+      document.getElementById("labCost").textContent = `$${res.totalCost.toLocaleString()}`;
+      document.getElementById("labBack").textContent = res.peakBack[3].toFixed(1);
+      drawWaveChart(document.getElementById("labChart"), res.history, false);
+    }
+
+    function drawWaveChart(canvas, history, hideUpstream) {
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { l: 54, r: 24, t: 24, b: 36 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      let maxY = 20;
+      for (const h of history) {
+        const cap = hideUpstream ? h.orders[0] : Math.max(...h.orders, h.demand);
+        if (cap > maxY) maxY = cap;
+      }
+      maxY = Math.ceil((maxY * 1.15) / 10) * 10;
+
+      // Grid
+      ctx.strokeStyle = "rgba(181, 155, 255, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillStyle = "#9d94c4";
+      for (let i = 0; i <= 4; i++) {
+        const v = (maxY / 4) * i;
+        const y = pad.t + plotH - (v / maxY) * plotH;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.fillText(Math.round(v), pad.l - 10, y + 4);
+      }
+      for (let w = 1; w <= 36; w += 5) {
+        const x = pad.l + ((w - 1) / 35) * plotW;
+        ctx.textAlign = "center";
+        ctx.fillText(`W${w}`, x, H - 12);
+      }
+
+      if (!history.length) {
+        ctx.fillStyle = "#9d94c4";
+        ctx.font = "700 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Place your Week 1 order above to start the simulation", W / 2, H / 2);
+        return;
+      }
+
+      const xFor = (w) => pad.l + ((w - 1) / 35) * plotW;
+      const yFor = (v) => pad.t + plotH - (v / maxY) * plotH;
+
+      // Demand line (dashed)
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = "#cefff9";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      history.forEach((h, i) => i === 0 ? ctx.moveTo(xFor(h.week), yFor(h.demand)) : ctx.lineTo(xFor(h.week), yFor(h.demand)));
+      ctx.stroke();
+      ctx.restore();
+
+      const maxTier = hideUpstream ? 1 : 4;
+      for (let t = 0; t < maxTier; t++) {
+        ctx.save();
+        ctx.strokeStyle = TIER_COLORS[t];
+        ctx.lineWidth = t === 3 ? 3.5 : 2.6;
+        ctx.shadowColor = TIER_COLORS[t];
+        ctx.shadowBlur = t === 3 ? 12 : 4;
+        ctx.beginPath();
+        history.forEach((h, i) => i === 0 ? ctx.moveTo(xFor(h.week), yFor(h.orders[t])) : ctx.lineTo(xFor(h.week), yFor(h.orders[t])));
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function switchMode(mode) {
+      document.getElementById("viewPlay").classList.toggle("hidden", mode !== "play");
+      document.getElementById("viewLab").classList.toggle("hidden", mode !== "lab");
+      document.getElementById("tabPlay").classList.toggle("active", mode === "play");
+      document.getElementById("tabLab").classList.toggle("active", mode === "lab");
+      if (mode === "lab") runLab(true);
+    }
+
+    // Enter key submits order quickly
+    document.getElementById("orderInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitPlayerOrder();
+    });
+
+    resetGame();
+    applyPreset("sterman");
+  </script>
+</body>
+</html>
